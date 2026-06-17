@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Gali Cricket Web</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      margin:0;
+      background: linear-gradient(to right, #e0ffe0, #f0f8ff);
+    }
+    header {
+      background: linear-gradient(90deg,#006400,#228B22);
+      color:white; text-align:center; padding:25px;
+      box-shadow:0 4px 10px rgba(0,0,0,0.3);
+    }
+    header h1 {font-size:2.5em; margin:0;}
+    section {
+      max-width:1000px; margin:30px auto; background:white;
+      padding:25px; border-radius:12px;
+      box-shadow:0 4px 15px rgba(0,0,0,0.2);
+    }
+    h2 {color:#006400; border-bottom:2px solid #ccc; padding-bottom:5px;}
+    ul {line-height:1.8;}
+    /* Scoreboard */
+    .scoreboard {
+      display:flex; justify-content:space-around; margin-top:20px;
+    }
+    .scorebox {
+      background:#006400; color:white;
+      padding:20px; border-radius:10px;
+      text-align:center; width:180px;
+      font-size:1.2em; box-shadow:0 0 10px #333;
+    }
+    .scorebox h3 {margin:0; font-size:1.4em;}
+    button {
+      margin:10px; padding:10px 20px;
+      background:#228B22; color:white;
+      border:none; border-radius:6px; cursor:pointer;
+      font-size:1em; transition:0.3s;
+    }
+    button:hover {background:#006400;}
+    /* Spin Wheel */
+    .wheel-container {text-align:center; margin-top:30px;}
+    #wheel {
+      width:320px; height:320px; border-radius:50%;
+      border:10px solid #006400; transition:transform 4s ease-out;
+      margin:auto; position:relative; box-shadow:0 0 20px #333;
+    }
+    .segment {
+      position:absolute; width:50%; height:50%;
+      transform-origin:100% 100%; clip-path:polygon(0 0,100% 0,100% 100%);
+      color:#333; font-weight:bold; display:flex;
+      align-items:center; justify-content:center;
+    }
+    .segment:nth-child(1){transform:rotate(0deg); background:#ff9999;}
+    .segment:nth-child(2){transform:rotate(60deg); background:#99ccff;}
+    .segment:nth-child(3){transform:rotate(120deg); background:#ffff99;}
+    .segment:nth-child(4){transform:rotate(180deg); background:#ffcc99;}
+    .segment:nth-child(5){transform:rotate(240deg); background:#cc99ff;}
+    .segment:nth-child(6){transform:rotate(300deg); background:#99ffcc;}
+    #spinBtn {margin-top:20px;}
+    #result {margin-top:15px; font-weight:bold; font-size:1.2em;}
+    .pointer {
+      width:0; height:0; border-left:20px solid transparent;
+      border-right:20px solid transparent; border-bottom:30px solid red;
+      margin:auto; margin-top:-10px;
+    }
+    /* Referee */
+    .referee {margin-top:30px; text-align:center;}
+    video {
+      width:100%; max-width:700px; border:6px solid #006400;
+      border-radius:12px; box-shadow:0 0 15px #333;
+    }
+    .overlay {
+      position:absolute; top:10px; left:50%; transform:translateX(-50%);
+      background:rgba(0,100,0,0.8); color:white; padding:10px 20px;
+      border-radius:8px; font-size:1.2em;
+    }
+    .referee-container {position:relative; display:inline-block;}
+  </style>
+</head>
+<body>
+  <header>
+    <h1>🏏 Gali Cricket Web</h1>
+    <p>Rules • Spin Wheel • Scoreboard • Live Referee</p>
+  </header>
+
+  <section>
+    <h2>Gali Cricket Rules</h2>
+    <ul>
+      <li>Underarm bowling allowed in small gali.</li>
+      <li>One bounce catch = out.</li>
+      <li>Ball gali ke bahar gayi = out.</li>
+      <li>Window todne par automatic out.</li>
+      <li>Batting order spin wheel se decide ho sakta hai.</li>
+      <li>Runs wall par lagne se bhi milte hain (local rules).</li>
+      <li>Last man batting allowed hota hai.</li>
+    </ul>
+    <img src="https://upload.wikimedia.org/wikipedia/commons/7/7a/Cricket_bat_and_ball.jpg" alt="Cricket Bat Ball" style="width:100%; border-radius:12px; margin-top:15px;">
+  </section>
+
+  <section>
+    <h2>Scoreboard</h2>
+    <div class="scoreboard">
+      <div class="scorebox"><h3>Runs</h3><p id="runs">0</p></div>
+      <div class="scorebox"><h3>Wickets</h3><p id="wickets">0</p></div>
+      <div class="scorebox"><h3>Overs</h3><p id="overs">0</p></div>
+      <div class="scorebox"><h3>Balls</h3><p id="balls">0</p></div>
+    </div>
+    <div style="text-align:center;">
+      <button onclick="addRun()">+ Run</button>
+      <button onclick="addWicket()">+ Wicket</button>
+      <button onclick="addBall()">+ Ball</button>
+    </div>
+  </section>
+
+  <section class="wheel-container">
+    <h2>Spin Wheel</h2>
+    <div class="pointer"></div>
+    <div id="wheel">
+      <div class="segment">Bat</div>
+      <div class="segment">Ball</div>
+      <div class="segment">Field</div>
+      <div class="segment">Six</div>
+      <div class="segment">Out</div>
+      <div class="segment">Free Hit</div>
+    </div>
+    <button id="spinBtn">Spin</button>
+    <div id="result"></div>
+  </section>
+
+  <section class="referee">
+    <h2>Live Referee (Camera)</h2>
+    <div class="referee-container">
+      <video id="camera" autoplay playsinline></video>
+      <div class="overlay">📸 Referee is watching live...</div>
+    </div>
+  </section>
+
+  <script>
+    // Scoreboard logic
+    let runs=0, wickets=0, overs=0, balls=0;
+    function addRun(){runs++; document.getElementById('runs').textContent=runs;}
+    function addWicket(){wickets++; document.getElementById('wickets').textContent=wickets;}
+    function addBall(){balls++; if(balls%6===0){overs++;} document.getElementById('balls').textContent=balls; document.getElementById('overs').textContent=overs;}
+
+    // Spin wheel logic
+    const wheel=document.getElementById('wheel');
+    const spinBtn=document.getElementById('spinBtn');
+    const result=document.getElementById('result');
+    let deg=0;
+    spinBtn.addEventListener('click',()=>{
+      deg=Math.floor(5000+Math.random()*5000);
+      wheel.style.transform=`rotate(${deg}deg)`;
+      setTimeout(()=>{
+        const actualDeg=deg%360;
+        let choice;
+        if(actualDeg<60) choice="Bat";
+        else if(actualDeg<120) choice="Ball";
+        else if(actualDeg<180) choice="Field";
+        else if(actualDeg<240) choice="Six";
+        else if(actualDeg<300) choice="Out";
+        else choice="Free Hit";
+        result.textContent="Result: "+choice;
+      },4000);
+    });
+
+    // Camera referee logic
+    const video=document.getElementById('camera');
+    navigator.mediaDevices.getUserMedia({video:true})
+      .then(stream=>{video.srcObject=stream;})
+      .catch(err=>{alert("Camera access denied: "+err);});
+  </script>
+</body>
+</html>
